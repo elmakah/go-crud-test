@@ -1,92 +1,175 @@
 project:
-  name: "Go Test Assignment"
-  overview: |
-    This project is a simple web application built with Go (Golang) and MySQL.
-    It allows users to perform CRUD (Create, Read, Update, Delete) operations
-    on a 'users' table.
-    The project follows a hexagonal architecture to separate concerns cleanly.
+  name: "Go CRUD Test Assignment"
+  description: >
+    REST API built with Go (Golang) and MySQL that provides full CRUD
+    (Create, Read, Update, Delete) functionality for managing users.
+    The project demonstrates clean architecture, pagination, configuration
+    management, validation, Protocol Buffers usage, and testing.
 
 structure:
-  - folder: "cmd/"
-    description: "main.go - starts server and loads config"
-  - folder: "config/"
-    description: "config.yaml & config.go - server and database settings"
-  - folder: "handler/"
-    description: "user_handler.go - HTTP endpoints using proto.User"
-  - folder: "service/"
-    description: "user_service.go - business logic and validations using proto.User"
-  - folder: "database/"
-    description: "user_repo.go - SQL queries only, returns proto.User"
-  - folder: "proto/"
-    description: "user.proto & generated user.pb.go – Protocol Buffers definition and Go code"
-  - files:
-      - go.mod
-      - go.sum
-      - README.md
+  - path: cmd/
+    description: Application entry point
+  - path: config/
+    description: Configuration loader using Viper and example config file
+  - path: database/
+    description: MySQL repository implementation (SQL only)
+  - path: errors/
+    description: Application-level error definitions
+  - path: internal/user/
+    description: >
+      User domain logic including handlers, service layer,
+      repository interface, and tests
+  - path: internal/middleware/
+    description: CORS and request ID middleware
+  - path: internal/logger/
+    description: Structured application logger
+  - path: migrations/
+    description: SQL database migration files
+  - path: proto/
+    description: Protocol Buffers definition and generated Go code
+  - path: tests/
+    description: Integration tests (build-tagged)
+
+architecture:
+  handler_layer: Handles HTTP requests and responses using Gin
+  service_layer: Business logic, validation, pagination
+  repository_layer: Database access and SQL queries only
+  proto_layer: proto.User used as core data structure
 
 configuration:
-  file: "config/config.yaml"
-  content: |
+  loader: Viper
+  example_file: config/config.yaml.example
+  example_content:
     server:
-      host: "127.0.0.1"
-      port: 8081
-
+      address: "127.0.0.1"
+      port: 8080
     database:
-      user: "root"
-      password: "102631"
       host: "127.0.0.1"
       port: 3306
-      name: "go_test"
+      user: "root"
+      password: ""
+      name: "go_crud_test"
+  notes:
+    - Real configuration files are not committed to Git
+    - Environment variables or local config files are used
+
+database:
+  name: go_crud_test
+  migration_file: migrations/001_create_users_table.sql
+  setup_steps:
+    - step: Create database
+      sql: "CREATE DATABASE go_crud_test;"
+    - step: Create users table
+      command: "mysql -u root -p go_crud_test < migrations/001_create_users_table.sql"
 
 api_endpoints:
-  get_users:
-    method: "GET"
-    route: "/users"
-    query_parameters:
-      - "page (optional): page number, default 1"
-      - "limit (optional): number of users per page, default 10"
-    response_example: |
-      [
-        {"id": 6, "name": "Emina", "email": "emina@example.com", "age": 25},
-        {"id": 2, "name": "Amra", "email": "amryy@test.com", "age": 24}
-      ]
   create_user:
-    method: "POST"
-    route: "/users"
-    request_example: |
-      {
-        "name": "John",
-        "email": "john@test.com",
-        "age": 30
-      }
-    response_example: '{"message": "user created"}'
-  update_user:
-    method: "PUT"
-    route: "/users/:id"
-    request_example: |
-      {
-        "name": "John Updated",
-        "email": "johnupdated@test.com",
-        "age": 31
-      }
-    response_example: '{"message": "user updated"}'
-  delete_user:
-    method: "DELETE"
-    route: "/users/:id"
-    response_example: '{"message": "user deleted"}'
+    method: POST
+    route: /users
+    request:
+      name: "John"
+      email: "john@test.com"
+      age: 30
+    response:
+      message: "user created"
 
-notes:
-  - "Hexagonal Architecture: database/ → all SQL queries, service/ → business logic, handler/ → HTTP endpoints, config/ → configuration"
-  - "Error Handling: All errors are returned as JSON with descriptive messages."
-  - "Gin-Gonic chosen for simplicity and performance over Gorilla Mux."
-  - "Bonus: Pagination supported via GET /users?page=N&limit=M"
-  - "Protocol Buffers: proto/user.proto used in handler/service instead of plain structs"
-  - "All CRUD operations are fully functional"
+  list_users:
+    method: GET
+    route: /users
+    query_params:
+      page: default 1
+      limit: default 10
+    response_example:
+      data:
+        - id: 1
+          name: "Elma"
+          email: "elma@test.com"
+          age: 25
+      page: 1
+      limit: 10
+      total: 3
+      total_pages: 1
+
+  get_user:
+    method: GET
+    route: /users/:id
+    response:
+      id: 1
+      name: "Elma"
+      email: "elma@test.com"
+      age: 25
+
+  update_user:
+    method: PUT
+    route: /users/:id
+    request:
+      name: "Elma Updated"
+      email: "elma.updated@test.com"
+      age: 26
+    response:
+      message: "user updated"
+
+  delete_user:
+    method: DELETE
+    route: /users/:id
+    response:
+      message: "user deleted"
+
+validation_and_errors:
+  handled_in: service layer
+  rules:
+    - email must be valid
+    - age must be between 1 and 150
+    - required fields must not be empty
+  error_codes:
+    - 400: Invalid input
+    - 404: Resource not found
+    - 500: Internal server error (generic message)
+
+pagination:
+  supported: true
+  parameters:
+    - page
+    - limit
+  response_fields:
+    - total
+    - total_pages
+
+protocol_buffers:
+  definition_file: proto/user.proto
+  generated_code: proto/user.pb.go
+  usage:
+    - proto.User used in service layer
+    - proto.User used in repository layer
+  purpose:
+    - Consistent data structure
+    - Preparation for future gRPC or inter-service communication
 
 testing:
-  steps:
-    - "Use PowerShell, Postman, or cURL to send HTTP requests."
-    - "Test CRUD operations: create, read (with pagination), update, delete."
-    - "Test edge cases: invalid JSON, negative age, empty fields, non-existent user ID for update/delete."
+  unit_tests:
+    location:
+      - internal/user/service_test.go
+      - internal/user/handler_test.go
+    run_command: "go test ./..."
+  integration_tests:
+    location: tests/integration_test.go
+    run_command: "go test -tags=integration ./tests"
+    notes:
+      - Requires running database
+      - Separated using build tags
 
-author: "Elma – for Go Test Assignment"
+running_application:
+  command: "go run ./cmd"
+  address: "http://127.0.0.1:8080"
+
+summary:
+  features:
+    - Full CRUD operations
+    - Pagination
+    - Clean layered architecture
+    - Protocol Buffers usage
+    - Configuration management
+    - Unit and handler tests
+    - SQL migration file
+
+author: "Elma – Go CRUD Test Assignment"

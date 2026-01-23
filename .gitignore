@@ -1,0 +1,18 @@
+# === ENV / SECRETS ===
+.env
+.env.local
+config/config.yaml
+test/.env
+
+# === GO ===
+bin/
+*.exe
+*.exe~
+*.out
+*.test
+*.prof
+
+# === IDE / OS ===
+.vscode/
+.idea/
+.DS_Store
